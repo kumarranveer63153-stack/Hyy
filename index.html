@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TMH MOD Admin</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#070b14;color:#e6eeff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh;padding-bottom:80px}
+.topbar{position:sticky;top:0;z-index:50;background:linear-gradient(180deg,#0d1424,#070b14);border-bottom:1px solid #1e2a4a;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+.title{font-size:1.1rem;font-weight:800;letter-spacing:.08em;color:#38bdf8;text-shadow:0 0 12px rgba(56,189,248,.5)}
+.status{font-size:.7rem;padding:4px 10px;border-radius:99px;background:#111a2e;border:1px solid #1e2a4a}
+.status.on{color:#10b981;border-color:#10b981}
+.status.off{color:#f43f5e;border-color:#f43f5e}
+.wrap{max-width:1100px;margin:0 auto;padding:14px}
+.urlbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;background:#0d1424;border:1px solid #1e2a4a;border-radius:12px;padding:10px}
+.urlbar input{flex:1;min-width:180px;background:#070b14;border:1px solid #1e2a4a;color:#e6eeff;padding:10px;border-radius:8px;font-size:.85rem;outline:none}
+.urlbar input:focus{border-color:#38bdf8}
+button{cursor:pointer;font-family:inherit;font-weight:700;font-size:.82rem;border-radius:8px;padding:10px 14px;border:1px solid #2a3a5c;background:#1a2642;color:#e6eeff;transition:all .2s}
+button:active{transform:scale(.96)}
+button.pri{background:linear-gradient(180deg,#2563eb,#1d4ed8);border-color:#3b82f6}
+button.ok{background:linear-gradient(180deg,#059669,#047857);border-color:#10b981}
+button.bad{background:linear-gradient(180deg,#e11d48,#be123c);border-color:#f43f5e}
+button.sm{padding:6px 10px;font-size:.74rem}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;padding:8px 14px;border-radius:10px;background:#0d1424;border:1px solid #1e2a4a;color:#8899bb;font-size:.78rem;font-weight:700;white-space:nowrap}
+.tab.on{background:linear-gradient(180deg,#1e40af,#1e3a8a);color:#fff;border-color:#3b82f6}
+.panel{display:none;background:#0d1424;border:1px solid #1e2a4a;border-radius:14px;padding:14px}
+.panel.on{display:block}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.toolbar input,.toolbar select{flex:1;min-width:140px;background:#070b14;border:1px solid #1e2a4a;color:#e6eeff;padding:9px 12px;border-radius:8px;font-size:.82rem;outline:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.card{background:linear-gradient(145deg,#121c33,#0a1120);border:1px solid #1e2a4a;border-radius:12px;padding:14px;transition:all .25s}
+.card:hover{border-color:#38bdf8;box-shadow:0 8px 24px rgba(56,189,248,.15)}
+.key{font-family:ui-monospace,monospace;font-weight:800;font-size:.9rem;color:#7dd3fc;word-break:break-all;margin-bottom:8px}
+.badge{display:inline-block;padding:3px 8px;border-radius:99px;font-size:.65rem;font-weight:800;text-transform:uppercase;margin:2px 4px 2px 0}
+.badge.g{background:#064e3b;color:#6ee7b7;border:1px solid #10b981}
+.badge.r{background:#4c0519;color:#fda4af;border:1px solid #f43f5e}
+.badge.y{background:#451a03;color:#fcd34d;border:1px solid #f59e0b}
+.badge.b{background:#1e3a8a;color:#93c5fd;border:1px solid #3b82f6}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;padding-top:10px;border-top:1px solid #1e2a4a;font-size:.75rem}
+.kv .k{color:#66769c;font-size:.65rem;text-transform:uppercase;letter-spacing:.05em}
+.kv .v{color:#e6eeff;font-weight:600;word-break:break-word;margin-top:2px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid #1e2a4a}
+.field{background:#0a1120;border:1px solid #1e2a4a;border-radius:10px;padding:10px;margin-bottom:10px}
+.field label{display:block;font-size:.7rem;color:#8899bb;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;font-weight:700}
+.field input,.field textarea,.field select{width:100%;background:#070b14;border:1px solid #1e2a4a;color:#e6eeff;padding:9px 11px;border-radius:8px;font-size:.82rem;outline:none;font-family:inherit}
+.field input:focus,.field textarea:focus{border-color:#38bdf8}
+.field textarea{min-height:60px;resize:vertical}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.form-grid .full{grid-column:1/-1}
+.empty{text-align:center;padding:30px;color:#66769c;font-size:.85rem;border:1px dashed #1e2a4a;border-radius:12px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:100;display:none;align-items:center;justify-content:center;padding:14px}
+.modal.on{display:flex}
+.modal-box{background:#0d1424;border:1px solid #2a3a5c;border-radius:16px;max-width:650px;width:100%;max-height:90vh;overflow-y:auto;padding:18px}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #1e2a4a}
+.modal-head h2{font-size:1rem;color:#7dd3fc}
+.modal-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid #1e2a4a}
+.toast-wrap{position:fixed;top:14px;right:14px;z-index:200;display:flex;flex-direction:column;gap:6px;max-width:calc(100vw - 28px)}
+.toast{padding:10px 14px;border-radius:10px;font-size:.8rem;font-weight:700;background:#121c33;border:1px solid #38bdf8;color:#e6eeff;animation:slideIn .25s ease}
+.toast.ok{border-color:#10b981;color:#6ee7b7}
+.toast.err{border-color:#f43f5e;color:#fda4af}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+.raw-area{width:100%;min-height:300px;background:#070b14;border:1px solid #1e2a4a;color:#dbeafe;padding:12px;border-radius:10px;font-family:ui-monospace,monospace;font-size:.78rem;outline:none;resize:vertical}
+.raw-area:focus{border-color:#38bdf8}
+@media(max-width:600px){.kv{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<div class="topbar">
+  <div class="title">TMH MOD</div>
+  <div class="status" id="status">CONNECTING...</div>
+</div>
+
+<div class="wrap">
+  <div class="urlbar">
+    <input type="url" id="dbUrl" value="https://rexyrngine-default-rtdb.firebaseio.com" placeholder="Firebase URL">
+    <button class="pri sm" data-act="connect">CONNECT</button>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <div class="tab on" data-tab="dk">DRAGON KEYS</div>
+    <div class="tab" data-tab="dc">DRAGON CONFIG</div>
+    <div class="tab" data-tab="al">ACTIVITY LOG</div>
+    <div class="tab" data-tab="pk">DPMODS KEYS</div>
+    <div class="tab" data-tab="pc">DPMODS CONFIG</div>
+    <div class="tab" data-tab="raw">RAW JSON</div>
+  </div>
+
+  <div class="panel on" id="p-dk">
+    <div class="toolbar">
+      <input type="search" id="dkSearch" placeholder="Search keys...">
+      <button class="pri sm" data-act="new-dk">+ NEW KEY</button>
+    </div>
+    <div class="grid" id="dkList"></div>
+  </div>
+
+  <div class="panel" id="p-dc">
+    <div class="toolbar">
+      <button class="ok sm" data-act="save-dc">SAVE ALL FIELDS</button>
+    </div>
+    <div class="form-grid" id="dcForm"></div>
+  </div>
+
+  <div class="panel" id="p-al">
+    <div class="toolbar">
+      <input type="search" id="alSearch" placeholder="Search log...">
+      <button class="bad sm" data-act="clear-al">CLEAR LOG</button>
+    </div>
+    <div class="grid" id="alList"></div>
+  </div>
+
+  <div class="panel" id="p-pk">
+    <div class="toolbar">
+      <input type="search" id="pkSearch" placeholder="Search DP keys...">
+      <button class="pri sm" data-act="new-pk">+ NEW DP KEY</button>
+    </div>
+    <div class="grid" id="pkList"></div>
+  </div>
+
+  <div class="panel" id="p-pc">
+    <div class="toolbar">
+      <button class="ok sm" data-act="save-pc">SAVE ALL FIELDS</button>
+    </div>
+    <div class="form-grid" id="pcForm"></div>
+  </div>
+
+  <div class="panel" id="p-raw">
+    <div class="toolbar">
+      <select id="rawPath" style="flex:1">
+        <option value="/">/ (ROOT)</option>
+        <option value="/DragonModz_Security">/DragonModz_Security</option>
+        <option value="/DragonModz_Security/App_Status">/DragonModz_Security/App_Status</option>
+        <option value="/DragonModz_Security/Keys">/DragonModz_Security/Keys</option>
+        <option value="/DragonModz_Security/Activity_Log">/DragonModz_Security/Activity_Log</option>
+        <option value="/DPMods_Security">/DPMods_Security</option>
+        <option value="/DPMods_Security/App_Status">/DPMods_Security/App_Status</option>
+        <option value="/DPMods_Security/Keys">/DPMods_Security/Keys</option>
+      </select>
+      <button class="sm" data-act="raw-load">LOAD</button>
+      <button class="ok sm" data-act="raw-write">WRITE</button>
+    </div>
+    <textarea class="raw-area" id="rawArea" spellcheck="false"></textarea>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="modalTitle">EDIT</h2>
+      <button class="sm" data-act="close-modal">X</button>
+    </div>
+    <div id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<script>
+const DEF_URL="https://rexyrngine-default-rtdb.firebaseio.com";
+let app=null,db=null,listeners=[];
+let S={dc:{},dk:{},al:{},pc:{},pk:{}};
+
+const DC_FIELDS=[
+{name:"Announcement",type:"str",multi:1},{name:"Ban_Message",type:"str",multi:1},
+{name:"Brand_Name",type:"str"},{name:"Brand_Subtitle",type:"str"},
+{name:"Default_Expiry_Hours",type:"num"},{name:"Default_Key_Limit",type:"num"},
+{name:"Default_Key_Prefix",type:"str"},{name:"Dialog_Mode",type:"str"},
+{name:"Force_Logout_At",type:"millis"},{name:"Login_Button_Text",type:"str"},
+{name:"Maint_Schedule_End",type:"millis"},{name:"Maint_Schedule_Start",type:"millis"},
+{name:"Maintenance",type:"bool"},{name:"Maintenance_Message",type:"str",multi:1},
+{name:"Orientation_Mode",type:"str"},{name:"Paste_Button_Text",type:"str"},
+{name:"Telegram_Button_Text",type:"str"},{name:"Telegram_Link",type:"str"},
+{name:"Update_Link",type:"str"},{name:"Update_Required",type:"bool"},
+{name:"Update_Version",type:"str"},{name:"Welcome_Auto_Dismiss_Sec",type:"num"},
+{name:"Welcome_Button",type:"str"},{name:"Welcome_Hide_24h_Label",type:"str"},
+{name:"Welcome_Message",type:"str",multi:1},{name:"Welcome_Once",type:"bool"},
+{name:"Welcome_Show_Telegram",type:"bool"},{name:"Welcome_Subtitle",type:"str"},
+{name:"Welcome_Telegram_Button",type:"str"},{name:"Welcome_Title",type:"str"}
+];
+
+const PC_FIELDS=[
+{name:"Admin_URL",type:"str"},{name:"Banned_Devices",type:"str",multi:1},
+{name:"Dialog_Subtitle",type:"str"},{name:"Dialog_Title",type:"str"},
+{name:"Maintenance",type:"bool"},{name:"Update_Link",type:"str"},
+{name:"Update_Required",type:"bool"}
+];
+
+const esc=v=>v==null?"":String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");
+const toast=(m,k="ok")=>{const t=document.createElement("div");t.className="toast "+k;t.textContent=m;document.getElementById("toasts").appendChild(t);setTimeout(()=>{t.style.opacity=0;setTimeout(()=>t.remove(),250)},2600)};
+const pad=n=>String(n).padStart(2,"0");
+const ms2date=ms=>{const d=new Date(Number(ms)||0);return isNaN(d)?"":`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const ms2local=ms=>{const d=new Date(Number(ms)||0);return isNaN(d)?"":`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const date2ms=s=>{if(!s)return 0;const d=new Date(String(s).replace(" ","T"));return isNaN(d)?0:d.getTime()};
+const fmt=ms=>{const d=new Date(Number(ms)||0);return isNaN(d)?"0":d.toLocaleString()};
+const validKey=k=>k&&k.length<=768&&!/[.$#\[\]\/\x00-\x1F\x7F]/.test(k);
+const copy=async t=>{try{await navigator.clipboard.writeText(String(t));toast("Copied")}catch{const x=document.createElement("textarea");x.value=String(t);document.body.appendChild(x);x.select();document.execCommand("copy");x.remove();toast("Copied")}};
+
+function setStatus(on,txt){const s=document.getElementById("status");s.textContent=txt;s.className="status "+(on?"on":"off")}
+
+function attachLive(){
+  listeners.forEach(r=>{try{r.off()}catch{}});listeners=[];
+  [["/DragonModz_Security/App_Status","dc",renderDc],
+   ["/DragonModz_Security/Keys","dk",renderDk],
+   ["/DragonModz_Security/Activity_Log","al",renderAl],
+   ["/DPMods_Security/App_Status","pc",renderPc],
+   ["/DPMods_Security/Keys","pk",renderPk]
+  ].forEach(([p,k,fn])=>{
+    const r=db.ref(p);
+    r.on("value",s=>{const v=s.val();S[k]=(v&&typeof v==="object")?v:{};fn()});
+    listeners.push(r);
+  });
+}
+
+async function connect(url){
+  url=String(url||"").trim().replace(/\/+$/,"");
+  if(!/^https?:\/\//i.test(url))url="https://"+url;
+  if(!url)return toast("Enter URL","err");
+  setStatus(0,"CONNECTING...");
+  listeners.forEach(r=>{try{r.off()}catch{}});listeners=[];
+  try{
+    if(app){try{await app.delete()}catch{}}
+    app=firebase.initializeApp({databaseURL:url},"tmh"+Date.now());
+    db=app.database();
+    document.getElementById("dbUrl").value=url;
+    const snap=await db.ref("/").once("value");
+    setStatus(1,snap.val()===null?"CONNECTED (EMPTY)":"CONNECTED");
+    attachLive();
+    toast("Connected");
+  }catch(e){setStatus(0,"OFFLINE");toast("Failed: "+e.message,"err")}
+}
+
+function logAct(type,detail){
+  if(!db)return;
+  db.ref("/DragonModz_Security/Activity_Log").push({admin:"TMH MOD",detail:String(detail),time:Date.now(),type:String(type)}).catch(()=>{});
+}
+
+function dkStatus(k){
+  if(k.Banned===true)return "banned";
+  if(k.Paused===true)return "paused";
+  const exp=Number(k.ExpiryTimestamp||0)||date2ms(k.ExpiryDate);
+  if(exp&&exp<Date.now())return "expired";
+  return "active";
+}
+
+function renderDk(){
+  const el=document.getElementById("dkList");
+  const q=(document.getElementById("dkSearch").value||"").toLowerCase().trim();
+  let ent=Object.entries(S.dk||{});
+  if(!ent.length){el.innerHTML='<div class="empty" style="grid-column:1/-1">No keys yet. Tap + NEW KEY.</div>';return}
+  if(q)ent=ent.filter(([k,v])=>`${k} ${v.Note||""}`.toLowerCase().includes(q));
+  if(!ent.length){el.innerHTML='<div class="empty" style="grid-column:1/-1">No match</div>';return}
+  el.innerHTML=ent.map(([key,raw])=>{
+    const k=raw||{},st=dkStatus(k),dev=k.Devices||{},devN=Object.keys(dev).length,lim=Number(k.DeviceLimit||0);
+    const expMs=Number(k.ExpiryTimestamp||0)||date2ms(k.ExpiryDate);
+    const stB=st==="active"?'<span class="badge g">ACTIVE</span>':st==="expired"?'<span class="badge r">EXPIRED</span>':st==="banned"?'<span class="badge r">BANNED</span>':'<span class="badge y">PAUSED</span>';
+    const devHtml=Object.entries(dev).length?Object.entries(dev).map(([hw,d])=>{d=d||{};return `<div style="background:#070b14;padding:8px;border-radius:8px;margin-top:6px;font-size:.72rem"><b>${esc(d.name||"Device")}</b> <span class="badge ${d.status==="Active"?"g":"y"}">${esc(d.status||"Active")}</span><br><span style="color:#66769c;font-family:monospace">${esc(d.id||hw)}</span><br><span style="color:#66769c">Last: ${esc(fmt(d.lastSeen))}</span><br><button class="bad sm" style="margin-top:5px" data-act="del-dev" data-key="${esc(key)}" data-hwid="${esc(hw)}">REMOVE</button></div>`}).join(""):'<div style="color:#66769c;font-size:.72rem;margin-top:6px">No devices</div>';
+    return `<div class="card">
+      <div class="key">${esc(key)}</div>
+      <div>${stB}<span class="badge b">DEV: ${devN}/${lim}</span>${k.Banned?'<span class="badge r">BANNED</span>':""}${k.Paused?'<span class="badge y">PAUSED</span>':""}</div>
+      <div class="kv">
+        <div><div class="k">ExpiryDate</div><div class="v">${esc(k.ExpiryDate||"—")}</div></div>
+        <div><div class="k">ExpiryTs</div><div class="v">${esc(expMs)}</div></div>
+        <div><div class="k">CreatedAt</div><div class="v">${esc(fmt(k.CreatedAt))}</div></div>
+        <div><div class="k">Note</div><div class="v">${esc(k.Note||"—")}</div></div>
+      </div>
+      ${devHtml}
+      <div class="acts">
+        <button class="pri sm" data-act="edit-dk" data-key="${esc(key)}">EDIT</button>
+        <button class="sm" data-act="copy" data-copy="${esc(key)}">COPY</button>
+        <button class="sm" data-act="ban-dk" data-key="${esc(key)}">${k.Banned?"UNBAN":"BAN"}</button>
+        <button class="bad sm" data-act="del-dk" data-key="${esc(key)}">DEL</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function renderDc(){
+  const f=document.getElementById("dcForm"),d=S.dc||{};
+  f.innerHTML=DC_FIELDS.map(x=>{
+    const v=d[x.name];
+    if(x.type==="bool")return `<div class="field"><label>${esc(x.name)}</label><label style="display:flex;align-items:center;gap:8px;text-transform:none;color:#e6eeff"><input type="checkbox" data-f="${esc(x.name)}" data-t="bool" ${v===true?"checked":""} style="width:auto"> ${v===true?"true":"false"}</label></div>`;
+    if(x.type==="num")return `<div class="field"><label>${esc(x.name)}</label><input type="number" step="any" data-f="${esc(x.name)}" data-t="num" value="${v!=null?esc(v):""}"></div>`;
+    if(x.type==="millis")return `<div class="field"><label>${esc(x.name)} (millis)</label><input type="datetime-local" data-mslocal="${esc(x.name)}" value="${esc(ms2local(v||0))}"><input type="number" data-f="${esc(x.name)}" data-t="millis" value="${v!=null?esc(v):"0"}" style="margin-top:5px"></div>`;
+    if(x.multi)return `<div class="field full"><label>${esc(x.name)}</label><textarea data-f="${esc(x.name)}" data-t="str">${esc(v||"")}</textarea></div>`;
+    return `<div class="field"><label>${esc(x.name)}</label><input type="text" data-f="${esc(x.name)}" data-t="str" value="${esc(v||"")}"></div>`;
+  }).join("");
+  f.querySelectorAll("[data-mslocal]").forEach(inp=>inp.addEventListener("change",()=>{
+    const n=inp.getAttribute("data-mslocal");const ms=new Date(inp.value).getTime()||0;
+    const t=f.querySelector(`[data-f="${n}"][data-t="millis"]`);if(t)t.value=ms;
+  }));
+}
+
+async function saveDc(){
+  if(!db)return toast("Not connected","err");
+  const u={};
+  document.querySelectorAll("#dcForm [data-f]").forEach(el=>{
+    const f=el.getAttribute("data-f"),t=el.getAttribute("data-t");
+    if(t==="bool")u[f]=!!el.checked;
+    else if(t==="num"||t==="millis"){const n=Number(el.value);u[f]=isNaN(n)?0:n}
+    else u[f]=el.value;
+  });
+  try{await db.ref("/DragonModz_Security/App_Status").update(u);toast("Saved");logAct("CONFIG_UPDATE","DragonModz App_Status updated")}catch(e){toast("Save failed: "+e.message,"err")}
+}
+
+function renderAl(){
+  const el=document.getElementById("alList"),q=(document.getElementById("alSearch").value||"").toLowerCase().trim();
+  let ent=Object.entries(S.al||{}).sort((a,b)=>Number((b[1]&&b[1].time)||0)-Number((a[1]&&a[1].time)||0));
+  if(!ent.length){el.innerHTML='<div class="empty" style="grid-column:1/-1">No logs</div>';return}
+  if(q)ent=ent.filter(([id,x])=>`${id} ${x.admin||""} ${x.detail||""} ${x.type||""}`.toLowerCase().includes(q));
+  el.innerHTML=ent.map(([id,x])=>{x=x||{};return `<div class="card"><div class="key">${esc(x.type||"LOG")}</div><span class="badge b">${esc(x.admin||"admin")}</span><div class="kv"><div><div class="k">Time</div><div class="v">${esc(fmt(x.time))}</div></div><div><div class="k">Millis</div><div class="v">${esc(x.time||0)}</div></div></div><div style="font-size:.78rem;margin:8px 0;color:#dbeafe">${esc(x.detail||"")}</div><div class="acts"><button class="bad sm" data-act="del-al" data-id="${esc(id)}">DEL</button></div></div>`}).join("");
+}
+
+function renderPk(){
+  const el=document.getElementById("pkList"),q=(document.getElementById("pkSearch").value||"").toLowerCase().trim();
+  let ent=Object.en
